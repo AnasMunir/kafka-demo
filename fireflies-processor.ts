@@ -2,8 +2,8 @@ import { Kafka } from "kafkajs";
 
 /**
  * FIREFLIES PROCESSOR
- * Consumes: "calls-downloaded"
- * Consumer Group: "fireflies-group" (separate from S3)
+ * Consumes: "calls-uploaded" (after S3 upload completes)
+ * Uses S3 URL to send to Fireflies API
  * SLOW: 5-10 seconds per file (simulating 30-60 min in real life)
  * RATE LIMITED: Max 3 concurrent (simulating 40 in real life)
  */
@@ -15,7 +15,7 @@ const kafka = new Kafka({
 
 const CONSUMER_ID = process.env.CONSUMER_ID || "1";
 const consumer = kafka.consumer({ groupId: "fireflies-group" });
-const TOPIC = "calls-downloaded";
+const TOPIC = "calls-uploaded";
 
 const MAX_CONCURRENT = 3;
 let activeRequests = 0;
@@ -39,6 +39,7 @@ function releaseSlot() {
 
 async function simulateFireflies(event: any) {
   const processingTime = Math.random() * 5000 + 5000; // 5-10 seconds
+  console.log(`   S3 URL: ${event.s3Url}`);
   console.log(`   Processing (${(processingTime / 1000).toFixed(1)}s)...`);
   await sleep(processingTime);
   return { transcript: "...", summary: "..." };
