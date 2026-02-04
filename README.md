@@ -120,34 +120,64 @@ cd kafka-crash-course
 
 # Install dependencies
 bun install
-
-# Start Kafka
-docker compose up -d
-
-# Wait a few seconds for Kafka to be ready
-sleep 5
 ```
 
 ## Running the Demo
 
-Open 5 terminal windows and run in order:
+### Quick Start (Recommended)
+
+Run everything with a single command:
 
 ```bash
-# Terminal 1: Checker (handles retries)
-bun run checker.ts
-
-# Terminal 2: Downloader
-bun run downloader.ts
-
-# Terminal 3: S3 Uploader
-bun run s3-uploader.ts
-
-# Terminal 4: Fireflies Processor
-CONSUMER_ID=1 bun run fireflies-processor.ts
-
-# Terminal 5: Send webhook events
-bun run webhook-producer.ts
+./run.sh
+# or
+bun run start
 ```
+
+This will:
+1. Check if Docker is running
+2. Start Kafka container if needed
+3. Start all consumer services
+4. Run the webhook producer to generate events
+5. Handle cleanup on Ctrl+C
+
+### Manual Setup (Alternative)
+
+If you prefer to run services individually in separate terminals:
+
+```bash
+# Terminal 1: Start Kafka
+bun run docker:up
+
+# Terminal 2: Checker (handles retries)
+bun run checker
+
+# Terminal 3: Downloader
+bun run downloader
+
+# Terminal 4: S3 Uploader
+bun run s3-uploader
+
+# Terminal 5: Fireflies Processor
+CONSUMER_ID=1 bun run fireflies
+
+# Terminal 6: Send webhook events
+bun run producer
+```
+
+### Available Scripts
+
+| Command | Description |
+|---------|-------------|
+| `bun run start` | Run the full pipeline (recommended) |
+| `bun run docker:up` | Start Kafka container |
+| `bun run docker:down` | Stop Kafka container |
+| `bun run docker:logs` | View Kafka logs |
+| `bun run producer` | Run webhook producer only |
+| `bun run checker` | Run checker service only |
+| `bun run downloader` | Run downloader service only |
+| `bun run s3-uploader` | Run S3 uploader only |
+| `bun run fireflies` | Run Fireflies processor only |
 
 ## What to Observe
 
@@ -271,10 +301,10 @@ calls-uploaded ─┬─► Fireflies Success ─► Done (marked idempotent)
 
 ```bash
 # Stop Kafka
-docker compose down
+bun run docker:down
 
 # Remove all data (including stored messages)
-docker compose down -v
+docker-compose down -v
 ```
 
 ## License
